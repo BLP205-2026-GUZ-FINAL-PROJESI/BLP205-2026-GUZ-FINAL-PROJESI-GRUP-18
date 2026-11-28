@@ -11,13 +11,13 @@ struct Kitap {
     int sayfa;
 };
 
-// Ana menuden cagrilacak fonksiyon
+
 void modul1Menu();
 
-// Modul 3'un kitaplari diziye aktarabilmesi icin
+
 std::vector<Kitap> kitaplariDiziyeAktar();
 
-// Program kapanirken dinamik bellegi temizlemek icin
+
 void modul1BellekTemizle();
 
 #endif
