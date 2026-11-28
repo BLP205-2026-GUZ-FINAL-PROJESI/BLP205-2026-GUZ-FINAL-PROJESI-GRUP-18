@@ -1,0 +1,2 @@
+# Kitaplar bu dosyaya program icinden kaydedilir.
+# Kayit formati: ID|KitapAdi|YazarAdi|SayfaSayisi
