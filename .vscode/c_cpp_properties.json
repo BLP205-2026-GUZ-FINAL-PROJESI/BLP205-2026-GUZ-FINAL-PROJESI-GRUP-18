@@ -13,21 +13,8 @@
             "cStandard": "gnu23",
             "cppStandard": "gnu++20",
             "intelliSenseMode": "windows-gcc-x64"
-        },
-        {
-            "name": "asd",
-            "includePath": [
-                "${workspaceFolder}/**"
-            ],
-            "defines": [
-                "_DEBUG",
-                "UNICODE",
-                "_UNICODE"
-            ],
-            "cStandard": "gnu23",
-            "cppStandard": "gnu++20",
-            "intelliSenseMode": "windows-gcc-x64"
         }
+       
     ],
     "version": 4
 }
