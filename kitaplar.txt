@@ -1,2 +1,2 @@
-# Kitaplar bu dosyaya program icinden kaydedilir.
-# Kayit formati: ID|KitapAdi|YazarAdi|SayfaSayisi
+234|234|234|234
+123|123|123|123

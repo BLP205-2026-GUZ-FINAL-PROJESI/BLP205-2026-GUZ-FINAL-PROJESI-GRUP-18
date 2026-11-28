@@ -1,6 +1,8 @@
 #include "modul1.h"
 #include <iostream>
 #include <fstream>
+#include <cstdlib>
+#include <vector>
 #include <sstream>
 
 using namespace std;
@@ -21,7 +23,6 @@ KitapDugum* son = NULL;
 DuyuruDugum* duyuruBas = NULL;
 bool dosyaBirKezOkundu = false;
 
-// Ayni ID'nin iki kez eklenmesini engeller.
 bool kitapIdVarMi(int id) {
     KitapDugum* gez = bas;
 
@@ -449,6 +450,7 @@ void modul1Menu() {
     int secim;
 
     do {
+        system("cls");
         cout << "\n--- MODUL 1: BAGLI LISTELER VE DOSYA ISLEMLERI ---\n";
         cout << "1. Kitap basa ekle\n";
         cout << "2. Kitap sona ekle\n";
@@ -479,7 +481,9 @@ void modul1Menu() {
             case 11: dosyadanOku(); break;
             case 0: cout << "Ana menuye donuluyor.\n"; break;
             default: cout << "Gecersiz secim.\n";
+             
         }
+
 
     } while (secim != 0);
 }
