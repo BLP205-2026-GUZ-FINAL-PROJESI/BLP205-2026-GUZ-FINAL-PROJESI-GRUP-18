@@ -1,229 +1,298 @@
+#include "modul2.h"
 #include <iostream>
-#include <string>
-#include <limits>
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
 
 using namespace std;
 
-struct StackNode {
-    string islemAciklama;
-    StackNode* next;
-
-    StackNode(const string& aciklama) : islemAciklama(aciklama), next(nullptr) {}
+struct OduncDugum {
+    int kitapId;
+    string ogrenciAd;
+    OduncDugum* next;
 };
 
-struct QueueNode {
-    string ogrenciNo;
-    string adSoyad;
-    string talepEdilenKitap;
-    QueueNode* next;
-
-    QueueNode(const string& no, const string& ad, const string& kitap)
-        : ogrenciNo(no), adSoyad(ad), talepEdilenKitap(kitap), next(nullptr) {}
+struct GecmisDugum {
+    string islemDetay;
+    GecmisDugum* next;
 };
 
-class YiginVeKuyrukYonetici {
-private:
-    StackNode* topNode;
-    QueueNode* frontNode;
-    QueueNode* rearNode;
+static OduncDugum* kuyrukBas = NULL;
+static OduncDugum* kuyrukSon = NULL;
+static GecmisDugum* yiginTepe = NULL;
 
-    void bellegiTemizle() {
-        while (topNode != nullptr) {
-            StackNode* sil = topNode;
-            topNode = topNode->next;
-            delete sil;
-        }
+static string kucukHarfYap(const string& metin) {
+    string sonuc = metin;
+    for (size_t i = 0; i < sonuc.size(); ++i) {
+        sonuc[i] = static_cast<char>(tolower(static_cast<unsigned char>(sonuc[i])));
+    }
+    return sonuc;
+}
 
-        while (frontNode != nullptr) {
-            QueueNode* sil = frontNode;
-            frontNode = frontNode->next;
-            delete sil;
-        }
-        rearNode = nullptr;
+static void gecmisEkle(const string& detay) {
+    GecmisDugum* yeni = new GecmisDugum;
+    yeni->islemDetay = detay;
+    yeni->next = yiginTepe;
+    yiginTepe = yeni;
+}
+
+static void kitapYazdir(const Kitap& k) {
+    cout << "ID: " << k.id
+         << " | Kitap: " << k.ad
+         << " | Yazar: " << k.yazar
+         << " | Sayfa: " << k.sayfa << "\n";
+}
+
+void kitapAraIdVeyaAd(const vector<Kitap>& kitaplar) {
+    if (kitaplar.empty()) {
+        cout << "Arama yapilacak kitap bulunmuyor. Once Modul 1'de kitap ekleyin veya yukleyin.\n";
+        return;
     }
 
-public:
-    YiginVeKuyrukYonetici() : topNode(nullptr), frontNode(nullptr), rearNode(nullptr) {}
+    int secim;
+    cout << "1. ID ile ara\n2. Kitap adina gore ara\nSecim: ";
+    cin >> secim;
 
-    ~YiginVeKuyrukYonetici() {
-        bellegiTemizle();
-    }
+    bool bulundu = false;
 
-    void push(const string& aciklama) {
-        StackNode* yeni = new StackNode(aciklama);
-        yeni->next = topNode;
-        topNode = yeni;
-        cout << "[OK] Stack Push: " << aciklama << "\n";
-    }
+    if (secim == 1) {
+        int arananId;
+        cout << "Aranacak ID: ";
+        cin >> arananId;
 
-    bool pop(string& cikarilan) {
-        if (topNode == nullptr) {
-            cout << "[UYARI] Islem gecmisi yigini (Stack) bos.\n";
-            return false;
+        for (size_t i = 0; i < kitaplar.size(); ++i) {
+            if (kitaplar[i].id == arananId) {
+                kitapYazdir(kitaplar[i]);
+                bulundu = true;
+                break;
+            }
         }
-        StackNode* sil = topNode;
-        cikarilan = sil->islemAciklama;
-        topNode = topNode->next;
+    } else if (secim == 2) {
+        cin.ignore();
+        string arananAd;
+        cout << "Aranacak kitap adi (veya parcasi): ";
+        getline(cin, arananAd);
+
+        string arananKucuk = kucukHarfYap(arananAd);
+        for (size_t i = 0; i < kitaplar.size(); ++i) {
+            if (kucukHarfYap(kitaplar[i].ad).find(arananKucuk) != string::npos) {
+                kitapYazdir(kitaplar[i]);
+                bulundu = true;
+            }
+        }
+    } else {
+        cout << "Gecersiz arama secimi.\n";
+        return;
+    }
+
+    if (!bulundu) {
+        cout << "Eslesen kitap bulunamadi.\n";
+    }
+}
+
+void kitaplariSayfayaGoreSirala(vector<Kitap> kitaplar, bool artan) {
+    if (kitaplar.empty()) {
+        cout << "Siralanacak kitap bulunmuyor.\n";
+        return;
+    }
+
+    sort(kitaplar.begin(), kitaplar.end(), [artan](const Kitap& a, const Kitap& b) {
+        if (artan)
+            return a.sayfa < b.sayfa;
+        return a.sayfa > b.sayfa;
+    });
+
+    cout << (artan ? "\n--- Sayfa Sayisina Gore (Artan) ---\n" : "\n--- Sayfa Sayisina Gore (Azalan) ---\n");
+    for (size_t i = 0; i < kitaplar.size(); ++i) {
+        kitapYazdir(kitaplar[i]);
+    }
+}
+
+void kitaplariAdaGoreSirala(vector<Kitap> kitaplar) {
+    if (kitaplar.empty()) {
+        cout << "Siralanacak kitap bulunmuyor.\n";
+        return;
+    }
+
+    sort(kitaplar.begin(), kitaplar.end(), [](const Kitap& a, const Kitap& b) {
+        return kucukHarfYap(a.ad) < kucukHarfYap(b.ad);
+    });
+
+    cout << "\n--- Kitap Adina Gore (A-Z) ---\n";
+    for (size_t i = 0; i < kitaplar.size(); ++i) {
+        kitapYazdir(kitaplar[i]);
+    }
+}
+
+void oduncIstegiEkle() {
+    vector<Kitap> mevcutKitaplar = kitaplariDiziyeAktar();
+    if (mevcutKitaplar.empty()) {
+        cout << "Odunc verilecek kitap bulunmuyor.\n";
+        return;
+    }
+
+    int id;
+    cout << "Odunc istenecek kitap ID: ";
+    cin >> id;
+
+    bool idGecerli = false;
+    string kitapAdi;
+    for (size_t i = 0; i < mevcutKitaplar.size(); ++i) {
+        if (mevcutKitaplar[i].id == id) {
+            idGecerli = true;
+            kitapAdi = mevcutKitaplar[i].ad;
+            break;
+        }
+    }
+
+    if (!idGecerli) {
+        cout << "Bu ID'ye sahip bir kitap bulunamadi.\n";
+        return;
+    }
+
+    cin.ignore();
+    string ogrenci;
+    cout << "Talep eden ogrenci adi: ";
+    getline(cin, ogrenci);
+
+    OduncDugum* yeni = new OduncDugum;
+    yeni->kitapId = id;
+    yeni->ogrenciAd = ogrenci;
+    yeni->next = NULL;
+
+    if (kuyrukSon == NULL) {
+        kuyrukBas = yeni;
+        kuyrukSon = yeni;
+    } else {
+        kuyrukSon->next = yeni;
+        kuyrukSon = yeni;
+    }
+
+    gecmisEkle("Odunc kuyruguna eklendi: ID " + to_string(id) + " (" + kitapAdi + ") - " + ogrenci);
+    cout << "Odunc istegi kuyruga eklendi.\n";
+}
+
+void oduncIstegiIsle() {
+    if (kuyrukBas == NULL) {
+        cout << "Bekleyen odunc istegi yok.\n";
+        return;
+    }
+
+    OduncDugum* islenen = kuyrukBas;
+    kuyrukBas = kuyrukBas->next;
+    if (kuyrukBas == NULL) {
+        kuyrukSon = NULL;
+    }
+
+    cout << "Islenen odunc talebi -> Kitap ID: " << islenen->kitapId
+         << " | Ogrenci: " << islenen->ogrenciAd << "\n";
+
+    gecmisEkle("Odunc talebi onaylandi/islendi: ID " + to_string(islenen->kitapId) + " - " + islenen->ogrenciAd);
+    delete islenen;
+}
+
+void oduncKuyrugunuListele() {
+    if (kuyrukBas == NULL) {
+        cout << "Odunc kuyrugu bos.\n";
+        return;
+    }
+
+    cout << "\n--- Bekleyen Odunc Kuyrugu (FIFO) ---\n";
+    OduncDugum* gez = kuyrukBas;
+    int sira = 1;
+    while (gez != NULL) {
+        cout << sira << ". Kitap ID: " << gez->kitapId
+             << " | Ogrenci: " << gez->ogrenciAd << "\n";
+        gez = gez->next;
+        sira++;
+    }
+}
+
+void sonIslemleriGoster() {
+    if (yiginTepe == NULL) {
+        cout << "Henuz kayitli islem gecmisi yok.\n";
+        return;
+    }
+
+    cout << "\n--- Son Islemler (LIFO) ---\n";
+    GecmisDugum* gez = yiginTepe;
+    int sira = 1;
+    while (gez != NULL) {
+        cout << sira << ". " << gez->islemDetay << "\n";
+        gez = gez->next;
+        sira++;
+    }
+}
+
+void modul2BellekTemizle() {
+    while (kuyrukBas != NULL) {
+        OduncDugum* sil = kuyrukBas;
+        kuyrukBas = kuyrukBas->next;
         delete sil;
-        cout << "[OK] Stack Pop (Geri Alindi): " << cikarilan << "\n";
-        return true;
     }
+    kuyrukSon = NULL;
 
-    bool peek(string& enUst) const {
-        if (topNode == nullptr) {
-            cout << "[UYARI] Yiginda (Stack) gosterilecek kayit yok.\n";
-            return false;
-        }
-        enUst = topNode->islemAciklama;
-        cout << "[STACK PEEK/TOP] En ust islem: " << enUst << "\n";
-        return true;
-    }
-
-    void stackListele() const {
-        if (topNode == nullptr) {
-            cout << "[BILGI] Islem gecmisi yigini (Stack) bos.\n";
-            return;
-        }
-        cout << "\n--- ISLEM GECMISI YIGINI (STACK - LIFO) ---\n";
-        StackNode* curr = topNode;
-        int sira = 1;
-        while (curr != nullptr) {
-            cout << sira++ << ". " << curr->islemAciklama << "\n";
-            curr = curr->next;
-        }
-    }
-
-    void enqueue(const string& no, const string& adSoyad, const string& kitap) {
-        QueueNode* yeni = new QueueNode(no, adSoyad, kitap);
-        if (rearNode == nullptr) {
-            frontNode = rearNode = yeni;
-        } else {
-            rearNode->next = yeni;
-            rearNode = yeni;
-        }
-        cout << "[OK] Kuyruga eklendi (Enqueue): " << adSoyad << " -> " << kitap << "\n";
-    }
-
-    bool dequeue() {
-        if (frontNode == nullptr) {
-            cout << "[UYARI] Odunc bekleme kuyrugu (Queue) bos.\n";
-            return false;
-        }
-        QueueNode* sil = frontNode;
-        cout << "[OK] Siradaki ogrenciye hizmet verildi (Dequeue): "
-             << sil->ogrenciNo << " | " << sil->adSoyad << " | Kitap: " << sil->talepEdilenKitap << "\n";
-        frontNode = frontNode->next;
-        if (frontNode == nullptr) {
-            rearNode = nullptr;
-        }
+    while (yiginTepe != NULL) {
+        GecmisDugum* sil = yiginTepe;
+        yiginTepe = yiginTepe->next;
         delete sil;
-        return true;
     }
-
-    void queueListeleFIFO() const {
-        if (frontNode == nullptr) {
-            cout << "[BILGI] Bekleyen ogrenci kuyrugu (Queue) bos.\n";
-            return;
-        }
-        cout << "\n--- ODUNC BEKLEME KUYRUGU (QUEUE - FIFO) ---\n";
-        QueueNode* curr = frontNode;
-        int sira = 1;
-        while (curr != nullptr) {
-            cout << sira++ << ". No: " << curr->ogrenciNo
-                 << " | Ad Soyad: " << curr->adSoyad
-                 << " | Kitap: " << curr->talepEdilenKitap << "\n";
-            curr = curr->next;
-        }
-    }
-
-    void temizle() {
-        bellegiTemizle();
-        cout << "[OK] Stack ve Queue bellegi temizlendi.\n";
-    }
-};
+}
 
 void modul2Menu() {
-    static YiginVeKuyrukYonetici yonetici;
     int secim;
 
     do {
-        cout << "\n--- MODUL 2: YIGIN (STACK) VE KUYRUK (QUEUE) ISLEMLERI ---\n";
-        cout << "1. Islem gecmisine ekle (Stack Push)\n";
-        cout << "2. Son islemi geri al (Stack Pop)\n";
-        cout << "3. En ust islemi gor (Stack Peek)\n";
-        cout << "4. Islem gecmisini listele (Stack)\n";
-        cout << "5. Odunc kuyruguna ogrenci ekle (Queue Enqueue)\n";
-        cout << "6. Siradaki ogrenciye hizmet ver (Queue Dequeue)\n";
-        cout << "7. Odunc bekleme kuyrugunu listele (Queue FIFO)\n";
-        cout << "8. Yigin ve kuyrugu temizle\n";
+        system("cls");
+        cout << "\n--- MODUL 2: ARAMA, SIRALAMA, KUYRUK VE YIGIN ISLEMLERI ---\n";
+        cout << "1. Kitap ara (ID veya Ad)\n";
+        cout << "2. Kitaplari sayfa sayisina gore sirala (Artan)\n";
+        cout << "3. Kitaplari sayfa sayisina gore sirala (Azalan)\n";
+        cout << "4. Kitaplari ada gore sirala (A-Z)\n";
+        cout << "5. Odunc istegi ekle (Kuyruk)\n";
+        cout << "6. Siradaki odunc istegini isle\n";
+        cout << "7. Odunc kuyrugunu listele\n";
+        cout << "8. Islem gecmisini goster (Yigin)\n";
         cout << "0. Ana menuye don\n";
         cout << "Seciminiz: ";
-
-        if (!(cin >> secim)) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Gecersiz giris. Lutfen sayi girin.\n";
-            secim = -1;
-            continue;
-        }
-
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin >> secim;
 
         switch (secim) {
-            case 1: {
-                string aciklama;
-                cout << "Islem aciklamasi: ";
-                getline(cin, aciklama);
-                if (!aciklama.empty()) {
-                    yonetici.push(aciklama);
-                } else {
-                    cout << "Islem aciklamasi bos olamaz.\n";
-                }
+            case 1:
+                kitapAraIdVeyaAd(kitaplariDiziyeAktar());
                 break;
-            }
-            case 2: {
-                string cikarilan;
-                yonetici.pop(cikarilan);
+            case 2:
+                kitaplariSayfayaGoreSirala(kitaplariDiziyeAktar(), true);
                 break;
-            }
-            case 3: {
-                string enUst;
-                yonetici.peek(enUst);
+            case 3:
+                kitaplariSayfayaGoreSirala(kitaplariDiziyeAktar(), false);
                 break;
-            }
             case 4:
-                yonetici.stackListele();
+                kitaplariAdaGoreSirala(kitaplariDiziyeAktar());
                 break;
-            case 5: {
-                string no, adSoyad, kitap;
-                cout << "Ogrenci No: ";
-                getline(cin, no);
-                cout << "Ad Soyad: ";
-                getline(cin, adSoyad);
-                cout << "Talep edilen kitap: ";
-                getline(cin, kitap);
-                if (!no.empty() && !adSoyad.empty() && !kitap.empty()) {
-                    yonetici.enqueue(no, adSoyad, kitap);
-                } else {
-                    cout << "Ogrenci no, ad soyad ve kitap alanlari bos olamaz.\n";
-                }
+            case 5:
+                oduncIstegiEkle();
                 break;
-            }
             case 6:
-                yonetici.dequeue();
+                oduncIstegiIsle();
                 break;
             case 7:
-                yonetici.queueListeleFIFO();
+                oduncKuyrugunuListele();
                 break;
             case 8:
-                yonetici.temizle();
+                sonIslemleriGoster();
                 break;
             case 0:
                 cout << "Ana menuye donuluyor.\n";
                 break;
             default:
                 cout << "Gecersiz secim.\n";
-                break;
+        }
+
+        if (secim != 0) {
+            cout << "\nDevam etmek icin Enter'a basin...";
+            cin.ignore();
+            cin.get();
         }
     } while (secim != 0);
 }
