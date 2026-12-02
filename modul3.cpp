@@ -1,6 +1,7 @@
 #include "modul3.h"
 #include <iostream>
 #include <iomanip>
+#include <vector>
 
 using namespace std;
 
@@ -22,39 +23,22 @@ void kitapDizisiniYazdir(const Kitap* dizi, int boyut, const string& baslik) {
         cout << left << setw(8) << dizi[i].id
              << setw(28) << dizi[i].ad
              << setw(22) << dizi[i].yazar
-             << setw(10) << dizi[i].sayfaSayisi << endl;
+             << setw(10) << dizi[i].sayfa << endl;
     }
     cout << string(68, '-') << endl;
 }
 
-// Bagli listedeki dugum sayisini hesaplar
-int listeBoyutuBul(KitapDugum* head) {
-    int sayac = 0;
-    KitapDugum* gecici = head;
-    while (gecici != nullptr) {
-        sayac++;
-        gecici = gecici->next;
-    }
-    return sayac;
-}
-
-// Bagli listedeki kitaplari dinamik bir diziye kopyalar
-Kitap* bagliListedenDiziyeAktar(KitapDugum* head, int& boyut) {
-    boyut = listeBoyutuBul(head);
+// Modul 1'den gelen vector'u dinamik diziye kopyalar
+Kitap* vektordenDiziyeAktar(const vector<Kitap>& v, int& boyut) {
+    boyut = (int)v.size();
     if (boyut == 0) {
         return nullptr;
     }
 
     Kitap* dizi = new Kitap[boyut];
-    KitapDugum* gecici = head;
-    int indeks = 0;
-
-    while (gecici != nullptr) {
-        dizi[indeks] = gecici->veri;
-        gecici = gecici->next;
-        indeks++;
+    for (int i = 0; i < boyut; i++) {
+        dizi[i] = v[i];
     }
-
     return dizi;
 }
 
@@ -77,7 +61,7 @@ void bubbleSortSayfa(Kitap* dizi, int boyut, long long& karsilastirmaSayisi, lon
         bool takasYapildi = false;
         for (int j = 0; j < boyut - i - 1; j++) {
             karsilastirmaSayisi++;
-            if (dizi[j].sayfaSayisi > dizi[j + 1].sayfaSayisi) {
+            if (dizi[j].sayfa > dizi[j + 1].sayfa) {
                 Kitap gecici = dizi[j];
                 dizi[j] = dizi[j + 1];
                 dizi[j + 1] = gecici;
@@ -103,7 +87,7 @@ void insertionSortSayfa(Kitap* dizi, int boyut, long long& karsilastirmaSayisi, 
 
         while (j >= 0) {
             karsilastirmaSayisi++;
-            if (dizi[j].sayfaSayisi > anahtar.sayfaSayisi) {
+            if (dizi[j].sayfa > anahtar.sayfa) {
                 dizi[j + 1] = dizi[j];
                 kaydirmaSayisi++;
                 j--;
@@ -174,7 +158,7 @@ int binarySearchID(const Kitap* dizi, int boyut, int arananID, int& adimSayisi) 
 }
 
 // MODUL 3 ANA MENU VE KONTROL FONKSIYONU
-void modul3Menu(KitapDugum* katalogHead) {
+void modul3Menu() {
     int secim = -1;
 
     while (secim != 0) {
@@ -199,7 +183,7 @@ void modul3Menu(KitapDugum* katalogHead) {
         }
 
         int kitapSayisi = 0;
-        Kitap* anaDizi = bagliListedenDiziyeAktar(katalogHead, kitapSayisi);
+        Kitap* anaDizi = vektordenDiziyeAktar(kitaplariDiziyeAktar(), kitapSayisi);
 
         if (anaDizi == nullptr || kitapSayisi == 0) {
             cout << "[UYARI] Katalog bos! Islem yapabilmek icin once Modul 1'den kitap ekleyiniz.\n";
@@ -258,7 +242,7 @@ void modul3Menu(KitapDugum* katalogHead) {
                     cout << "Kitap Bilgisi      : [" << anaDizi[bulunanIndeks].id << "] "
                          << anaDizi[bulunanIndeks].ad << " - "
                          << anaDizi[bulunanIndeks].yazar << " ("
-                         << anaDizi[bulunanIndeks].sayfaSayisi << " sayfa)\n";
+                         << anaDizi[bulunanIndeks].sayfa << " sayfa)\n";
                 } else {
                     cout << "Durum              : BULUNAMADI (Bu ID'ye sahip kitap katalogda yok)\n";
                 }
