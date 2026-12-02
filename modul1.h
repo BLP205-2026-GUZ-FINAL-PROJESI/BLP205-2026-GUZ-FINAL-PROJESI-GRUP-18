@@ -11,13 +11,8 @@ struct Kitap {
     int sayfa;
 };
 
-
 void modul1Menu();
-
-
-std::vector<Kitap> kitaplariDiziyeAktar();
-
-
 void modul1BellekTemizle();
+std::vector<Kitap> kitaplariDiziyeAktar();
 
 #endif

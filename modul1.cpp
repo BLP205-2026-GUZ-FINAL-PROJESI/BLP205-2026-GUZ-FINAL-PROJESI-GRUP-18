@@ -1,458 +1,439 @@
 #include "modul1.h"
 #include <iostream>
 #include <fstream>
-#include <cstdlib>
-#include <vector>
 #include <sstream>
-
+#include <cstdlib>
 using namespace std;
 
-// Kitaplar için çift yönlü bağlı liste düğümü
-struct KitapDugum {
-    Kitap kitap;
-    KitapDugum* next; // Sonraki kitap
-    KitapDugum* prev; // Önceki kitap
+// kitaplar için çift yönlü bağlı liste düğümü
+struct BookNode {
+    Kitap data;
+    BookNode* prev;
+    BookNode* next;
 };
 
-// Duyurular için dairesel bağlı liste düğümü
-struct DuyuruDugum {
-    string metin;
-    DuyuruDugum* next;
+// duyurular için dairesel bağlı liste düğümü
+struct AnnouncementNode {
+    string text;
+    AnnouncementNode* next;
 };
 
-KitapDugum* bas = NULL;                  // Kitap listesinin başı
-KitapDugum* son = NULL;                  // Kitap listesinin sonu
-DuyuruDugum* duyuru_bas = NULL;          // Duyuru listesinin başı
-bool dosya_bir_kez_okundu = false;       // Menü her açıldığında dosya tekrar okunmasın diye
+static BookNode* head = NULL;
+static BookNode* tail = NULL;
+static AnnouncementNode* announcementHead = NULL;
+static bool yuklendi = false; // dosya daha önce yüklendi mi
 
-// Aynı ID'ye sahip kitap var mı diye listeyi gezip kontrol eder
-bool kitapIdVarMi(int id) {
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next) {
-        if (gez->kitap.id == id)
+// girilen id listede var mı diye bakar
+static bool kitapVarMi(int id) {
+    BookNode* p = head;
+    while (p != NULL) {
+        if (p->data.id == id) {
             return true;
+        }
+        p = p->next;
     }
     return false;
 }
 
-// Kitap bilgilerini kullanıcıdan alır, geçersizse false döner
-// Üç ekleme fonksiyonunda aynı kodu tekrar yazmamak için kullanılır
-bool kitapBilgisiAl(Kitap& k) {
-    cout << "Kitap ID: ";
-    cin >> k.id;
+// yeni düğüm oluşturup listenin sonuna ekler
+static void kitapEkleSona(Kitap b) {
+    BookNode* n = new BookNode;
+    n->data = b;
+    n->next = NULL;
+    n->prev = tail;
 
-    // ID daha önce kullanıldıysa eklemeyi iptal et
-    if (kitapIdVarMi(k.id)) {
-        cout << "Bu ID zaten kullanılıyor.\n";
-        return false;
-    }
-
-    cin.ignore(); // cin >> işleminden kalan Enter'ı temizler
-    cout << "Kitap adı: ";
-    getline(cin, k.ad);
-    cout << "Yazar adı: ";
-    getline(cin, k.yazar);
-    cout << "Sayfa sayısı: ";
-    cin >> k.sayfa;
-
-    // Sayfa sayısı 0 veya negatif olamaz
-    if (k.sayfa <= 0) {
-        cout << "Sayfa sayısı pozitif olmalıdır.\n";
-        return false;
-    }
-    return true;
-}
-
-// Verilen kitabı listenin sonuna ekler (menü ve dosya okuma kullanıyor)
-void sonaEkle(Kitap k) {
-    KitapDugum* yeni = new KitapDugum;
-    yeni->kitap = k;
-    yeni->next = NULL;  // Sona eklendiği için arkasında kimse yok
-    yeni->prev = son;   // Öncesi şu anki son düğüm
-
-    // Liste boşsa yeni düğüm aynı zamanda baş olur
-    if (son == NULL)
-        bas = yeni;
-    else
-        son->next = yeni;
-
-    son = yeni;
-}
-
-// Kitabı listenin başına ekler
-void kitapEkleBasa() {
-    Kitap k;
-    if (!kitapBilgisiAl(k))
-        return;
-
-    KitapDugum* yeni = new KitapDugum;
-    yeni->kitap = k;
-    yeni->prev = NULL;  // Başa eklendiği için öncesinde kimse yok
-    yeni->next = bas;   // Sonrası eski ilk düğüm
-
-    // Liste boşsa yeni düğüm aynı zamanda son olur
-    if (bas == NULL)
-        son = yeni;
-    else
-        bas->prev = yeni;
-
-    bas = yeni;
-    cout << "Kitap başa eklendi.\n";
-}
-
-// Kitabı listenin sonuna ekler
-void kitapEkleSona() {
-    Kitap k;
-    if (!kitapBilgisiAl(k))
-        return;
-
-    sonaEkle(k);
-    cout << "Kitap sona eklendi.\n";
-}
-
-// Girilen ID'li kitabın önüne yeni kitap ekler
-void kitapArayaEkle() {
-    if (bas == NULL) {
-        cout << "Liste boş. Önce kitap ekleyin.\n";
-        return;
-    }
-
-    int hedef_id;
-    cout << "Hangi ID'den önce eklensin? ";
-    cin >> hedef_id;
-
-    // Hedef kitabı bulana kadar listede ilerliyoruz
-    KitapDugum* hedef = bas;
-    while (hedef != NULL && hedef->kitap.id != hedef_id)
-        hedef = hedef->next;
-
-    if (hedef == NULL) {
-        cout << "Belirtilen ID bulunamadı.\n";
-        return;
-    }
-
-    Kitap k;
-    if (!kitapBilgisiAl(k))
-        return;
-
-    // Yeni düğümü hedefle hedefin öncesindeki düğümün arasına koyuyoruz
-    KitapDugum* yeni = new KitapDugum;
-    yeni->kitap = k;
-    yeni->next = hedef;
-    yeni->prev = hedef->prev;
-
-    // Hedef ilk düğümse yeni düğüm artık başa geçiyor
-    if (hedef->prev == NULL)
-        bas = yeni;
-    else
-        hedef->prev->next = yeni;
-
-    hedef->prev = yeni;
-    cout << "Kitap araya eklendi.\n";
-}
-
-// ID'si girilen kitabı listeden siler
-void kitapSil() {
-    if (bas == NULL) {
-        cout << "Liste boş.\n";
-        return;
-    }
-
-    int id;
-    cout << "Silinecek kitap ID: ";
-    cin >> id;
-
-    // Silinecek düğümü buluyoruz
-    KitapDugum* gez = bas;
-    while (gez != NULL && gez->kitap.id != id)
-        gez = gez->next;
-
-    if (gez == NULL) {
-        cout << "Kitap bulunamadı.\n";
-        return;
-    }
-
-    // Önceki ve sonraki düğümleri birbirine bağlıyoruz
-    // Silinen baş ise başı, son ise sonu güncellememiz lazım
-    if (gez->prev == NULL)
-        bas = gez->next;
-    else
-        gez->prev->next = gez->next;
-
-    if (gez->next == NULL)
-        son = gez->prev;
-    else
-        gez->next->prev = gez->prev;
-
-    delete gez; // Bellekten sil
-    cout << "Kitap silindi.\n";
-}
-
-// Tek bir kitabın bilgilerini ekrana yazar
-void kitapYazdir(Kitap k) {
-    cout << "ID: " << k.id
-         << " | Kitap: " << k.ad
-         << " | Yazar: " << k.yazar
-         << " | Sayfa: " << k.sayfa << "\n";
-}
-
-// Kitapları baştan sona listeler
-void kitaplariIleriListele() {
-    if (bas == NULL) {
-        cout << "Kitap listesi boş.\n";
-        return;
-    }
-
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next)
-        kitapYazdir(gez->kitap);
-}
-
-// Kitapları sondan başa listeler
-// Çift yönlü liste olduğu için prev ile geriye gidebiliyoruz
-void kitaplariGeriListele() {
-    if (son == NULL) {
-        cout << "Kitap listesi boş.\n";
-        return;
-    }
-
-    for (KitapDugum* gez = son; gez != NULL; gez = gez->prev)
-        kitapYazdir(gez->kitap);
-}
-
-// Toplam, ortalama, en az ve en çok sayfalı kitapları hesaplar
-void katalogAnalizi() {
-    if (bas == NULL) {
-        cout << "Analiz yapılacak kitap bulunmuyor.\n";
-        return;
-    }
-
-    int sayi = 0;
-    int toplam = 0;
-    KitapDugum* enAz = bas;   // En az sayfalı kitap
-    KitapDugum* enCok = bas;  // En çok sayfalı kitap
-
-    // Tek döngüde bütün hesaplamaları yapıyoruz
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next) {
-        sayi++;
-        toplam += gez->kitap.sayfa;
-
-        if (gez->kitap.sayfa < enAz->kitap.sayfa)
-            enAz = gez;
-        if (gez->kitap.sayfa > enCok->kitap.sayfa)
-            enCok = gez;
-    }
-
-    cout << "Toplam kitap sayısı: " << sayi << "\n";
-    cout << "Toplam sayfa sayısı: " << toplam << "\n";
-    cout << "Ortalama sayfa sayısı: " << toplam / sayi << "\n";
-    cout << "En az sayfalı: " << enAz->kitap.ad << " (" << enAz->kitap.sayfa << " sayfa)\n";
-    cout << "En çok sayfalı: " << enCok->kitap.ad << " (" << enCok->kitap.sayfa << " sayfa)\n";
-
-    // Kullanıcının girdiği eşikten fazla sayfası olan kitapları yazdırıyoruz
-    int esik;
-    cout << "Sayfa eşiği girin: ";
-    cin >> esik;
-
-    cout << "Eşikten fazla sayfası olan kitaplar:\n";
-    bool bulundu = false; // Hiç kitap bulunamazsa mesaj vermek için
-
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next) {
-        if (gez->kitap.sayfa > esik) {
-            cout << gez->kitap.ad << " - " << gez->kitap.sayfa << " sayfa\n";
-            bulundu = true;
-        }
-    }
-
-    if (!bulundu)
-        cout << "Bu eşiği aşan kitap yok.\n";
-}
-
-// Duyuruyu dairesel listenin sonuna ekler
-void duyuruEkle() {
-    cin.ignore();
-    string metin;
-    cout << "Duyuru metni: ";
-    getline(cin, metin);
-
-    DuyuruDugum* yeni = new DuyuruDugum;
-    yeni->metin = metin;
-
-    if (duyuru_bas == NULL) {
-        // İlk duyuru, dairesel olduğu için next'i kendini gösteriyor
-        duyuru_bas = yeni;
-        yeni->next = yeni;
+    if (head == NULL) {
+        head = n;
+        tail = n;
     } else {
-        // Son duyuruyu bulup arkasına yeni duyuruyu ekliyoruz
-        DuyuruDugum* son_duyuru = duyuru_bas;
-        while (son_duyuru->next != duyuru_bas)
-            son_duyuru = son_duyuru->next;
-
-        son_duyuru->next = yeni;
-        yeni->next = duyuru_bas; // Daireyi kapatıyoruz
+        tail->next = n;
+        tail = n;
     }
-
-    cout << "Duyuru eklendi.\n";
 }
 
-// Bütün duyuruları sırayla yazdırır
-void duyurulariListele() {
-    if (duyuru_bas == NULL) {
-        cout << "Duyuru bulunmuyor.\n";
-        return;
+// bütün kitapları dosyaya yazar id ad yazar sayfa şeklinde
+static void dosyayaKaydet() {
+    ofstream out("kitaplar.txt");
+    BookNode* p = head;
+    while (p != NULL) {
+        out << p->data.id << "|" << p->data.ad << "|"
+            << p->data.yazar << "|" << p->data.sayfa << "\n";
+        p = p->next;
     }
-
-    DuyuruDugum* gez = duyuru_bas;
-    int sira = 1;
-
-    cout << "Duyuru listesi:\n";
-
-    // Dairesel liste olduğu için NULL'a değil, başa dönene kadar gidiyoruz
-    // do-while kullandık ki ilk eleman da yazılsın
-    do {
-        cout << sira << ". " << gez->metin << "\n";
-        gez = gez->next;
-        sira++;
-    } while (gez != duyuru_bas);
+    out.close();
 }
 
-// Kitapları id|ad|yazar|sayfa şeklinde kitaplar.txt dosyasına yazar
-void dosyayaYaz() {
-    ofstream dosya("kitaplar.txt");
-
-    if (!dosya.is_open()) {
-        cout << "Dosya yazmak için açılamadı.\n";
+// program açılınca dosyadaki kitapları listeye yükler
+static void dosyadanYukle() {
+    if (yuklendi) {
         return;
     }
-
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next) {
-        dosya << gez->kitap.id << "|" << gez->kitap.ad << "|"
-              << gez->kitap.yazar << "|" << gez->kitap.sayfa << "\n";
+    yuklendi = true;
+    ifstream in("kitaplar.txt");
+    if (!in) {
+        return; // dosya yoksa boş başla
     }
 
-    dosya.close();
-    cout << "Kitaplar kitaplar.txt dosyasına kaydedildi.\n";
-}
-
-// kitaplar.txt dosyasını satır satır okuyup kitapları listeye ekler
-void dosyadanOku() {
-    ifstream dosya("kitaplar.txt");
-
-    // Dosya yoksa program çökmeyip boş listeyle devam etsin
-    if (!dosya.is_open()) {
-        cout << "Kayıt dosyası bulunamadı. Yeni listeyle devam ediliyor.\n";
-        return;
-    }
-
-    string satir;
-    while (getline(dosya, satir)) {
-        stringstream ss(satir);
+    string line;
+    while (getline(in, line)) {
+        stringstream ss(line);
         string id, ad, yazar, sayfa;
-
-        // Satırı | işaretine göre parçalıyoruz
         getline(ss, id, '|');
         getline(ss, ad, '|');
         getline(ss, yazar, '|');
         getline(ss, sayfa);
 
-        // Eksik alanı olan bozuk satırları atlıyoruz
-        if (id == "" || ad == "" || yazar == "" || sayfa == "")
-            continue;
+        Kitap b;
+        b.id = atoi(id.c_str());
+        b.ad = ad;
+        b.yazar = yazar;
+        b.sayfa = atoi(sayfa.c_str());
 
-        Kitap k;
-        k.id = atoi(id.c_str());         // Yazıyı sayıya çeviriyoruz
-        k.ad = ad;
-        k.yazar = yazar;
-        k.sayfa = atoi(sayfa.c_str());
-
-        // Geçersiz sayfa veya aynı ID'li kitap varsa atla
-        if (k.sayfa <= 0 || kitapIdVarMi(k.id))
-            continue;
-
-        sonaEkle(k);
-    }
-
-    dosya.close();
-    cout << "Dosyadaki kitaplar yüklendi.\n";
-}
-
-// Diğer modüller (2 ve 3) kitaplara bu fonksiyonla ulaşıyor
-// Listenin kopyasını vector olarak veriyor, asıl listeyi bozmuyor
-vector<Kitap> kitaplariDiziyeAktar() {
-    vector<Kitap> kitaplar;
-
-    for (KitapDugum* gez = bas; gez != NULL; gez = gez->next)
-        kitaplar.push_back(gez->kitap);
-
-    return kitaplar;
-}
-
-// Program kapanırken new ile oluşturduğumuz bütün düğümleri siler
-void modul1BellekTemizle() {
-    // Kitap listesini baştan sona siliyoruz
-    while (bas != NULL) {
-        KitapDugum* silinecek = bas;
-        bas = bas->next; // Önce başı ilerletiyoruz, yoksa next'e ulaşamayız
-        delete silinecek;
-    }
-    son = NULL;
-
-    if (duyuru_bas != NULL) {
-        // Dairesel listede sonsuz döngüye girmemek için önce daireyi kırıyoruz
-        // Sonra normal liste gibi siliyoruz
-        DuyuruDugum* son_duyuru = duyuru_bas;
-        while (son_duyuru->next != duyuru_bas)
-            son_duyuru = son_duyuru->next;
-
-        son_duyuru->next = NULL;
-
-        while (duyuru_bas != NULL) {
-            DuyuruDugum* silinecek = duyuru_bas;
-            duyuru_bas = duyuru_bas->next;
-            delete silinecek;
+        if (!kitapVarMi(b.id)) {
+            kitapEkleSona(b);
         }
     }
+    in.close();
+}
+
+// kitap bilgilerini kullanıcıdan alır hata varsa false döner
+// üç ekleme fonksiyonunda da aynı kodu yazmamak için ayrı fonksiyon yaptım
+static bool kitapBilgisiAl(Kitap &b) {
+    cout << "Kitap ID: ";
+    if (!(cin >> b.id)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Gecersiz ID.\n";
+        return false;
+    }
+    cin.ignore(1000, '\n');
+
+    if (kitapVarMi(b.id)) {
+        cout << "Bu ID zaten var.\n";
+        return false;
+    }
+
+    cout << "Kitap adi: ";
+    getline(cin, b.ad);
+    cout << "Yazar adi: ";
+    getline(cin, b.yazar);
+
+    cout << "Sayfa sayisi: ";
+    if (!(cin >> b.sayfa) || b.sayfa <= 0) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Sayfa sayisi gecersiz.\n";
+        return false;
+    }
+    cin.ignore(1000, '\n');
+
+    // dosyada ayırıcı olarak dikey çizgi kullandığım için isimlerde olmamalı
+    if (b.ad.find('|') != string::npos || b.yazar.find('|') != string::npos) {
+        cout << "Isimde | kullanilamaz.\n";
+        return false;
+    }
+    return true;
+}
+
+// reverse true ise sondan başa false ise baştan sona yazdırır
+static void kitapListele(bool reverse = false) {
+    BookNode* p;
+    if (reverse) {
+        p = tail;
+    } else {
+        p = head;
+    }
+
+    if (p == NULL) {
+        cout << "Katalog bos.\n";
+        return;
+    }
+
+    cout << "\n--- KITAP KATALOGU ---\n";
+    while (p != NULL) {
+        cout << "ID: " << p->data.id << " | " << p->data.ad
+             << " | " << p->data.yazar << " | " << p->data.sayfa << " sayfa\n";
+        if (reverse) {
+            p = p->prev;
+        } else {
+            p = p->next;
+        }
+    }
+}
+
+static void kitapEkle() {
+    Kitap b;
+    if (!kitapBilgisiAl(b)) {
+        return;
+    }
+    kitapEkleSona(b);
+    dosyayaKaydet();
+    cout << "Kitap eklendi.\n";
+}
+
+static void basaEkle() {
+    Kitap b;
+    if (!kitapBilgisiAl(b)) {
+        return;
+    }
+
+    BookNode* n = new BookNode;
+    n->data = b;
+    n->prev = NULL;
+    n->next = head;
+
+    if (head != NULL) {
+        head->prev = n; // eski ilk düğüm yeni düğümü göstersin
+    } else {
+        tail = n;       // liste boşsa tail de bu düğüm olur
+    }
+    head = n;
+
+    dosyayaKaydet();
+    cout << "Kitap basa eklendi.\n";
+}
+
+static void hedefOncesineEkle() {
+    int hedef;
+    cout << "Hangi ID'li kitabin oncesine eklenecek: ";
+    if (!(cin >> hedef)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Gecersiz ID.\n";
+        return;
+    }
+    cin.ignore(1000, '\n');
+
+    // hedef düğümü bul
+    BookNode* target = head;
+    while (target != NULL && target->data.id != hedef) {
+        target = target->next;
+    }
+    if (target == NULL) {
+        cout << "Hedef kitap bulunamadi.\n";
+        return;
+    }
+
+    Kitap b;
+    if (!kitapBilgisiAl(b)) {
+        return;
+    }
+
+    BookNode* n = new BookNode;
+    n->data = b;
+    n->next = target;
+    n->prev = target->prev;
+
+    if (target->prev != NULL) {
+        target->prev->next = n;
+    } else {
+        head = n; // hedef ilk düğümdü yeni düğüm başa geçti
+    }
+    target->prev = n;
+
+    dosyayaKaydet();
+    cout << "Kitap eklendi.\n";
+}
+
+static void kitapSil() {
+    int id;
+    cout << "Silinecek kitap ID: ";
+    if (!(cin >> id)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Gecersiz ID.\n";
+        return;
+    }
+    cin.ignore(1000, '\n');
+
+    BookNode* p = head;
+    while (p != NULL && p->data.id != id) {
+        p = p->next;
+    }
+    if (p == NULL) {
+        cout << "Kitap bulunamadi.\n";
+        return;
+    }
+
+    // önceki ve sonraki düğümü birbirine bağla
+    if (p->prev != NULL) {
+        p->prev->next = p->next;
+    } else {
+        head = p->next; // ilk düğüm siliniyor
+    }
+
+    if (p->next != NULL) {
+        p->next->prev = p->prev;
+    } else {
+        tail = p->prev; // son düğüm siliniyor
+    }
+
+    delete p;
+    dosyayaKaydet();
+    cout << "Kitap silindi.\n";
+}
+
+static void katalogAnalizi() {
+    if (head == NULL) {
+        cout << "Kitap yok.\n";
+        return;
+    }
+
+    int count = 0;
+    int total = 0;
+    BookNode* minNode = head;
+    BookNode* maxNode = head;
+
+    // tüm listeyi gezip toplam en az ve en çok sayfalı kitabı bul
+    BookNode* p = head;
+    while (p != NULL) {
+        count++;
+        total += p->data.sayfa;
+        if (p->data.sayfa < minNode->data.sayfa) {
+            minNode = p;
+        }
+        if (p->data.sayfa > maxNode->data.sayfa) {
+            maxNode = p;
+        }
+        p = p->next;
+    }
+
+    cout << "Toplam kitap: " << count << endl;
+    cout << "Toplam sayfa: " << total << endl;
+    cout << "Ortalama sayfa: " << (double)total / count << endl;
+    cout << "En az sayfali: " << minNode->data.ad << " (" << minNode->data.sayfa << ")" << endl;
+    cout << "En cok sayfali: " << maxNode->data.ad << " (" << maxNode->data.sayfa << ")" << endl;
+
+    int limit;
+    cout << "Sayfa esigi: ";
+    if (!(cin >> limit)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Gecersiz esik.\n";
+        return;
+    }
+    cin.ignore(1000, '\n');
+
+    cout << "Esigi asan kitaplar:\n";
+    p = head;
+    while (p != NULL) {
+        if (p->data.sayfa > limit) {
+            cout << p->data.ad << " - " << p->data.sayfa << " sayfa\n";
+        }
+        p = p->next;
+    }
+}
+
+static void duyuruEkle() {
+    string s;
+    cout << "Duyuru: ";
+    getline(cin, s);
+
+    AnnouncementNode* n = new AnnouncementNode;
+    n->text = s;
+
+    if (announcementHead == NULL) {
+        announcementHead = n;
+        n->next = n; // tek düğüm kendini gösterir
+    } else {
+        // son düğümü bul next değeri head olan düğüm
+        AnnouncementNode* p = announcementHead;
+        while (p->next != announcementHead) {
+            p = p->next;
+        }
+        p->next = n;
+        n->next = announcementHead; // daire kapansın
+    }
+    cout << "Duyuru eklendi.\n";
+}
+
+static void duyuruListele() {
+    if (announcementHead == NULL) {
+        cout << "Duyuru yok.\n";
+        return;
+    }
+
+    cout << "--- DUYURULAR ---\n";
+    AnnouncementNode* p = announcementHead;
+    // liste dairesel olduğu için NULL değerine gelmez başa dönünce durur
+    do {
+        cout << "- " << p->text << endl;
+        p = p->next;
+    } while (p != announcementHead);
+}
+
+// diğer modüllerin kullanması için listeyi vector yapısına çevirir
+vector<Kitap> kitaplariDiziyeAktar() {
+    dosyadanYukle(); // modul 1 açılmadan çağrılırsa kitaplar yine gelsin
+    vector<Kitap> result;
+    BookNode* p = head;
+    while (p != NULL) {
+        result.push_back(p->data);
+        p = p->next;
+    }
+    return result;
 }
 
 void modul1Menu() {
-
-    if (!dosya_bir_kez_okundu) {
-        dosyadanOku();
-        dosya_bir_kez_okundu = true;
-    }
+    dosyadanYukle();
 
     int secim;
-
     do {
-        cout << "\n--- MODUL 1: BAGLI LISTELER VE DOSYA ISLEMLERI ---\n";
-        cout << "1. Kitap basa ekle\n";
-        cout << "2. Kitap sona ekle\n";
-        cout << "3. Belirtilen ID'den once kitap ekle\n";
-        cout << "4. Kitap sil\n";
-        cout << "5. Kitaplari bastan sona listele\n";
-        cout << "6. Kitaplari sondan basa listele\n";
+        cout << "\n--- MODUL 1: KITAP VE DUYURU ---\n";
+        cout << "1. Kitap sona ekle\n";
+        cout << "2. Kitap basa ekle\n";
+        cout << "3. Hedef ID oncesine ekle\n";
+        cout << "4. ID'ye gore kitap sil\n";
+        cout << "5. Bastan sona listele\n";
+        cout << "6. Sondan basa listele\n";
         cout << "7. Katalog analizi\n";
         cout << "8. Duyuru ekle\n";
         cout << "9. Duyurulari listele\n";
-        cout << "10. Kitaplari dosyaya kaydet\n";
-        cout << "11. Dosyadan kitaplari oku\n";
-        cout << "0. Ana menuye don\n";
-        cout << "Seciminiz: ";
-        cin >> secim;
+        cout << "0. Ana menu\n";
+        cout << "Secim: ";
+
+        if (!(cin >> secim)) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Gecersiz secim.\n";
+            secim = -1;
+            continue;
+        }
+        cin.ignore(1000, '\n');
 
         switch (secim) {
-            case 1: kitapEkleBasa(); break;
-            case 2: kitapEkleSona(); break;
-            case 3: kitapArayaEkle(); break;
+            case 1: kitapEkle(); break;
+            case 2: basaEkle(); break;
+            case 3: hedefOncesineEkle(); break;
             case 4: kitapSil(); break;
-            case 5: kitaplariIleriListele(); break;
-            case 6: kitaplariGeriListele(); break;
+            case 5: kitapListele(false); break;
+            case 6: kitapListele(true); break;
             case 7: katalogAnalizi(); break;
             case 8: duyuruEkle(); break;
-            case 9: duyurulariListele(); break;
-            case 10: dosyayaYaz(); break;
-            case 11: dosyadanOku(); break;
-            case 0: cout << "Ana menuye donuluyor.\n"; break;
+            case 9: duyuruListele(); break;
+            case 0: break;
             default: cout << "Gecersiz secim.\n";
         }
-
     } while (secim != 0);
+}
+
+// program kapanırken ayrılan belleği geri verir
+void modul1BellekTemizle() {
+    while (head != NULL) {
+        BookNode* p = head;
+        head = head->next;
+        delete p;
+    }
+    tail = NULL;
+
+    if (announcementHead != NULL) {
+        AnnouncementNode* p = announcementHead->next;
+        while (p != announcementHead) {
+            AnnouncementNode* sonraki = p->next;
+            delete p;
+            p = sonraki;
+        }
+        delete announcementHead;
+        announcementHead = NULL;
+    }
 }
