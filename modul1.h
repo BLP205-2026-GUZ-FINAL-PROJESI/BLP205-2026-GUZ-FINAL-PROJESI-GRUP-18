@@ -4,15 +4,19 @@
 #include <string>
 #include <vector>
 
+
 struct Kitap {
-    int id;
-    std::string ad;
-    std::string yazar;
-    int sayfa;
+    int id;            
+    std::string ad;     
+    std::string yazar;  
+    int sayfa;         
 };
 
-void modul1Menu();
-void modul1BellekTemizle();
-std::vector<Kitap> kitaplariDiziyeAktar();
 
+void modul1Menu();
+
+void modul1BellekTemizle();
+
+// kitap listesini vector olarak döndürür diğer modüller bunu kullanır
+std::vector<Kitap> kitaplariDiziyeAktar();
 #endif
